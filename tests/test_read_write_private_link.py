@@ -277,16 +277,17 @@ def test_private_link_sweep_keeps_a_directory_named_like_a_dead_holder(database:
 @pytest.mark.parametrize(
     "shape", [pytest.param("empty", id="empty"), pytest.param("empty-subdirectory", id="empty-subdirectory")]
 )
-def test_private_link_sweep_keeps_a_directory_left_without_a_link(database: Path, shape: str) -> None:
+def test_private_link_sweep_removes_only_empty_directories_left_without_a_link(database: Path, shape: str) -> None:
     left: Final[Path] = database.parent / f".filelock-{2**31 - 1}--{_host_digest(database)}-x"
     subdirectories: Final = ("0123456789abcdef",) if shape == "empty-subdirectory" else ()
+    retained: Final = shape == "empty-subdirectory"
     left.mkdir(mode=0o700)
     if shape == "empty-subdirectory":
         (left / "0123456789abcdef").mkdir(mode=0o700)
     with ReadWriteLock(database, is_singleton=False).read_lock():
         pass
 
-    assert _link_directories(database) == [left]
+    assert left.exists() is retained
     assert all((left / name).is_dir() for name in subdirectories)
 
 
